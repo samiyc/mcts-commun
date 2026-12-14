@@ -60,7 +60,7 @@ Ordres de grandeur relevés le 14/12/2026, **à vérifier sur les pages de tarif
 - **Des vCPU dédiés.** Sur des vCPU partagés, le voisin ralentit le calcul, et les mesures « à la montre » deviennent
   fausses.
 - **Un disque se paie tant qu'il existe, même machine éteinte.** Environ 0,10 $ par Go et par mois chez Google
-  Cloud : un disque de 200 Go gardé entre deux nuits coûte environ 20 $ par mois.
+  Cloud : un disque de 200 à 250 Go gardé entre deux nuits coûte environ 20 à 25 $ par mois.
 - **Le PC fixe** (12 cœurs, 24 fils) fait à peu près le travail d'une machine de 32 vCPU dédiés.
 - **Le portable** (4 cœurs, 8 fils) en fait environ le tiers : on lui confie des jobs courts.
 
@@ -108,14 +108,25 @@ Claude annonce la machine, la zone, le prix horaire du jour et la durée prévue
 ```bash
 # La création, en spot : une G4 a sa RTX Pro 6000 d'office, sans --accelerator.
 gcloud compute instances create mcts-gpu \
-  --zone=<zone> --machine-type=g4-standard-48 \
+  --zone=us-east5-a --machine-type=g4-standard-48 \
   --provisioning-model=SPOT --instance-termination-action=STOP \
-  --image-project=deeplearning-platform-release --image-family=<famille CUDA 12.8 ou plus> \
-  --boot-disk-size=200GB \
+  --image-project=deeplearning-platform-release --image-family=pytorch-2-9-cu129-ubuntu-2404-nvidia-580 \
+  --boot-disk-type=hyperdisk-balanced --boot-disk-size=250GB \
   --metadata=install-nvidia-driver=True,ssh-keys="mcts:$(cat ~/.ssh/mcts_cloud.pub)"
 
 gcloud compute instances describe mcts-gpu --zone=<zone> --format="value(networkInterfaces[0].accessConfigs[0].natIP)"
 ```
+
+**Le premier essai** (recrutement, avec le oui de Sami, 14/12 de 21 h 59 à 22 h 43) a appris ceci :
+- **La zone** : les G4 spot étaient épuisées (`STOCKOUT`) à us-central1, us-east1, us-west1 et us-south1. us-east5-a en
+  avait une, avec le pilote 580.196.07.
+- **Le disque** : une G4 refuse `pd-balanced`, il faut `--boot-disk-type=hyperdisk-balanced`. 250 Go sont nécessaires,
+  pour absorber le pic des extractions de GARC : son runtime SGLang pèse 25 Go décompressé, son modèle 47 Go en
+  archive puis 57 Go décompressé, et il reste environ 110 Go occupés une fois les archives effacées.
+- **Python** : Python 3.12 et torch 2.9.1 (CUDA 12.9) sont déjà sur l'image. Un venv qui les reprend évite de
+  retélécharger torch : `python3 -m venv --system-site-packages ~/garc-venv`, après
+  `sudo apt-get install -y python3-venv g++` (g++ sert à la compilation à la volée pour la Blackwell).
+- **L'envoi** : 129 Mo pour `kaggle-garc`, avec son `.mcts-push-ignore`.
 
 - **L'image** est une « Deep Learning VM » de Google : les pilotes NVIDIA et CUDA y sont déjà. La Blackwell demande
   CUDA 12.8 ou plus. La famille à jour se lit par
@@ -128,8 +139,8 @@ gcloud compute instances describe mcts-gpu --zone=<zone> --format="value(network
   `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`.
 - **Si le projet a OS Login**, la clé de `ssh-keys` est ignorée : elle passe alors par
   `gcloud compute os-login ssh-keys add --key-file=~/.ssh/mcts_cloud.pub`.
-- **Arrêter la machine** entre deux nuits garde le disque (environ 20 $/mois pour 200 Go), les modèles téléchargés et
-  l'installation : `gcloud compute instances stop mcts-gpu --zone=<zone>`. Seul le disque se paie alors.
+- **Arrêter la machine** entre deux nuits garde le disque, les modèles téléchargés et l'installation. 250 Go en
+  hyperdisk-balanced coûtent environ 20 $/mois au tarif de base, à vérifier sur la page des prix : `gcloud compute instances stop mcts-gpu --zone=<zone>`. Seul le disque se paie alors.
 - **La supprimer** quand la série de nuits est finie, toujours avec le oui de Sami :
   `gcloud compute instances delete mcts-gpu --zone=<zone>`. Puis `gcloud compute instances list` doit être vide.
 
