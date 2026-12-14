@@ -38,6 +38,7 @@
     "./trace-preload.js": "./node/trace-preload.js",
     "./race.js": "./src/race.js",
     "./cmaes.js": "./src/cmaes.js",
+    "./descent.js": "./src/descent.js",
     "./qp.js": "./src/qp.js"
   },
   "bin": {

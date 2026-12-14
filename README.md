@@ -40,6 +40,7 @@ nouveaux projets) : [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
 | `beam` | le faisceau des tours courts, sans allocation (celui d'Hypersonic, 29/10) | fait |
 | `climb` | l'escalade d'un plan de nombres, sans allocation (celle de Mad Pod Racing, 29/10) | fait |
 | `cmaes` | CMA-ES, l'escalade qui apprend quels gènes bouger ensemble ; `run` ou `ask`/`tell`, et un état en JSON pour régler par la file (13/11) | fait |
+| `descent` | la descente sur une grille de réglages, avec des cartes de jugement gardées à part, jamais vues au réglage ; un budget en nombre de mesures (14/12) | fait |
 | `qp` | un programme quadratique convexe (et les LP) : égalités, inégalités, bornes ; la méthode duale de Goldfarb et Idnani, les multiplicateurs, le départ à chaud (14/11) | fait |
 | `pool` | des états réservés une fois, vues d'un seul tampon typé | fait |
 | `replay-keys` | les touches d'un lecteur de replay dans une page, comme sur une vidéo, dans l'unité du projet (29/10) | fait |
@@ -333,6 +334,48 @@ if (es.stopped) es.restart();           // la même chose avec ask/tell : stoppe
   appelez `restart()` ; l'instantané garde l'histoire et les relances. **Sans `restarts`, rien ne change** : les
   mêmes plans qu'avant. Sur Rastrigin à 5 gènes (des milliers d'optima locaux), une descente cale entre −5 et −11 ;
   IPOP trouve le fond (`tests/lib/cmaes.test.js`).
+
+## La descente à cartes gardées, pour régler un bot (`descent`)
+
+Codingame et Sami, 14/12/2026. Neuf jeux de mcts-codingame avaient chacun leur `oracle/tune.js`, réglés et jugés sur les
+mêmes cartes. **Un réglage apprend alors ses cartes** et paraît meilleur qu'il n'est. Ici, les cartes viennent en deux
+jeux qui ne se croisent jamais :
+- `tune` : la descente y compare les réglages ;
+- `judge` : on n'y mesure que le départ et l'arrivée, une fois chacun, après la descente. Le verdict se lit là.
+
+```js
+import { descend, splitCards } from "mcts-commun/descent.js";
+
+const { tune, judge } = splitCards(maps, { judge: 0.25, seed: 1 }); // un quart des cartes gardé, toujours le même
+const found = await descend({
+  grid: { EGG: [0.5, 1, 2, 3], REACH: [3, 4, 6, 9] },
+  start: SHIPPED, // le réglage en ligne
+  measure: (setting, cards) => cards.map((map) => duel(map, setting, rival)), // une note par carte : 1, 0,5 ou 0
+  tune, judge, budget: 60,
+});
+found.best; // le réglage trouvé
+found.judging; // { n, mean, low, high, wins, ties, losses, p } : le trouvé contre le départ, sur les cartes gardées
+```
+
+- **`descend({ grid, measure, tune, judge, start = {}, budget = 100, margin = 0, maximize = true, cardKey, onStep })`**,
+  asynchrone. Clé après clé, dans l'ordre de la grille, chaque valeur est essayée sur le meilleur réglage du moment.
+  Celle qui le bat de plus de `margin` est gardée. Une passe sur toutes les clés qui ne change rien arrête la descente.
+- **La mesure reste au jeu** : `measure(setting, cards)` rend une note par carte, dans l'ordre des cartes. Elle peut être
+  asynchrone, et les valeurs d'une même clé sont alors mesurées ensemble. `maximize: false` pour un coût.
+- **Le budget** compte les mesures : un réglage joué sur toutes les cartes de réglage, le départ compris. Un réglage
+  déjà rencontré ne coûte rien. Le budget fixé d'avance permet de comparer deux descentes.
+- **Le retour** : `{ best, start, tuning, judging }`.
+  - `tuning` donne `{ start, best, measures, passes, stopped, steps }`, avec `stopped` à `"converged"` ou `"budget"`.
+  - `judging` est `paired(trouvé, départ)` sur les cartes gardées (un gain est positif même pour un coût), avec le `p`
+    du test du signe.
+- **Elle refuse** une carte des deux côtés (`cardKey` dit l'identité d'une carte, son JSON par défaut), un côté vide, et
+  une mesure qui ne note pas chaque carte.
+- **`splitCards(cards, { judge = 0.25, seed = 1 })`** → `{ tune, judge }` : les cartes mélangées par la graine, puis
+  partagées.
+
+**Ce que gardent les cartes** (`tests/lib/descent.test.js`) : sur un bruit pur, où aucun réglage ne vaut mieux qu'un
+autre, la descente croit gagner 20 points sur ses cartes de réglage (0,47 → 0,67). Sur les cartes gardées, le trouvé
+fait 7 contre 7, p = 0,60.
 
 ## Un programme quadratique, ou linéaire (`qp`)
 

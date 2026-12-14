@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import * as beam from "../../src/beam.js";
 import * as climb from "../../src/climb.js";
 import * as cmaes from "../../src/cmaes.js";
+import * as descent from "../../src/descent.js";
 import * as events from "../../src/events.js";
 import * as grid from "../../src/grid.js";
 import * as mcts from "../../src/mcts.js";
@@ -48,6 +49,7 @@ describe("the library's contract (tests/lib/api.test.js)", () => {
     assert.deepEqual(Object.keys(replayKeys).sort(), ["nextSpeed", "replayHint", "replayKeys", "within"]);
     assert.deepEqual(Object.keys(pool.createStatePool(1, 1)).sort(), ["buffer", "capacity", "clear", "count", "size", "states", "take"]);
     assert.deepEqual(Object.keys(cmaes), ["createCmaes"]);
+    assert.deepEqual(Object.keys(descent).sort(), ["descend", "splitCards"]);
     assert.deepEqual(Object.keys(cmaes.createCmaes({ genes: 2 })).sort(), ["ask", "best", "evaluations", "genes", "mean", "population", "restart", "restarts", "run", "sigma", "snapshot", "stopped", "tell"]);
     assert.deepEqual(Object.keys(qp).sort(), ["createQp", "solveQp"]);
     assert.deepEqual(Object.keys(qp.solveQp({ Q: [1], c: [0] })).sort(), ["active", "culprit", "iterations", "multipliers", "rounds", "status", "value", "x"]);
@@ -82,6 +84,16 @@ describe("the library's contract (tests/lib/api.test.js)", () => {
     assert.deepEqual(Object.keys(found), ["first", "score", "depth", "states"]);
     const plan = climb.createClimb({ genes: 1 }).run({ start: (x) => x.fill(0), score: () => 0, mutate: () => {}, fresh: () => {} }, { budget: 3, rng: createRng(1) });
     assert.deepEqual(Object.keys(plan), ["plan", "score", "evaluations"]);
+  });
+
+  it("states in the README the descent with held-out cards as the code makes it (codingame, 14/12)", async () => {
+    const stated = (text) => assert.ok(README.includes(text), `README: ${text}`);
+    stated("descend({ grid, measure, tune, judge, start = {}, budget = 100, margin = 0, maximize = true, cardKey, onStep })");
+    stated("splitCards(cards, { judge = 0.25, seed = 1 })");
+    const found = await descent.descend({ grid: { a: [0, 1] }, measure: (setting, cards) => cards.map(() => setting.a), tune: [1], judge: [2], start: { a: 0 } });
+    assert.deepEqual(Object.keys(found), ["best", "start", "tuning", "judging"]);
+    assert.deepEqual(Object.keys(found.tuning), ["start", "best", "measures", "passes", "stopped", "steps"]);
+    assert.deepEqual(Object.keys(found.judging), ["n", "mean", "low", "high", "wins", "ties", "losses", "p"]);
   });
 
   it("states in the README the same Problem and the same search as the code", () => {
