@@ -119,7 +119,11 @@ gcloud compute instances describe mcts-gpu --zone=<zone> --format="value(network
 
 - **L'image** est une « Deep Learning VM » de Google : les pilotes NVIDIA et CUDA y sont déjà. La Blackwell demande
   CUDA 12.8 ou plus. La famille à jour se lit par
-  `gcloud compute images list --project=deeplearning-platform-release --filter="family~cu12" --format="value(family)"`.
+  `gcloud compute images list --project=deeplearning-platform-release --filter="family~nvidia" --format="value(family)"`.
+  GARC prend `pytorch-2-9-cu129-ubuntu-2404-nvidia-580` (recrutement, 14/12) : son SGLang est compilé pour CUDA 13.0,
+  qui demande le pilote 580 ou plus.
+- **Ce qui vient de Kaggle** (runtimes, modèles) demande un jeton de l'API Kaggle sur la machine. Sami le pose
+  lui-même, de préférence un jeton créé pour l'occasion et révoqué après ; Claude ne le touche jamais.
 - **Node 24**, une fois sur la machine :
   `curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs`.
 - **Si le projet a OS Login**, la clé de `ssh-keys` est ignorée : elle passe alors par
