@@ -9,9 +9,9 @@ import { transportOf } from "./transport.js";
  * The queue on another machine (Sami, 26/10/2026: the PC's 18 threads may not be enough for every project; lopin's
  * laptop queue, made a queue for any machine). A job may say `machine: "cloud"`: the local runner leaves it, and
  *
- *   --push cloud    sends mcts-commun and the folders of its jobs (node_modules, .git, logs, tmp left out), links
- *                   each project to the mcts-commun beside it, adds the jobs to the machine's own queue
- *                   (`<dir>/home`), its paths rewritten, and starts a runner there
+ *   --push cloud    sends mcts-commun and the folders of its jobs (node_modules, .git, logs, tmp and the paths of
+ *                   their .mcts-push-ignore left out), links each project to the mcts-commun beside it, adds the
+ *                   jobs to the machine's own queue (`<dir>/home`), its paths rewritten, and starts a runner there
  *   --list --machine cloud   the machine's queue, as `--list` shows this one's (`--json` too)
  *   --pull cloud    brings back its runs, traces, journal and finished jobs (to `machines/cloud/` here), ends the
  *                   jobs sent with what they did, and copies back the files each job names in `returns` (paths of

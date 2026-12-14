@@ -172,8 +172,18 @@ npx mcts-backlog --pull cloud            # rapatrie sorties, traces, journal ; l
   `wsl -e bash /mnt/c/…`, qui n'existe que sur le PC.
 - **`--push`** envoie le dossier de chaque job sans `node_modules`, `.git`, `logs`, `tmp` ni `coverage`, et refait le
   lien `node_modules/mcts-commun`. Les dossiers hors git dont un job a besoin partent avec, comme `duels/` de lopin.
-  **Mesurer la taille avant le premier envoi** : un projet qui garde des replays ou des index hors git les enverrait
-  aussi. Là-bas, la file est dans `<dir>/home`.
+  Là-bas, la file est dans `<dir>/home`.
+- **Ce qui reste sur le PC** : un fichier `.mcts-push-ignore` à la racine du dossier du job, écrit par son projet.
+  Il donne un chemin par ligne, relatif à ce dossier, sans joker ; `#` commence un commentaire. Celui de GARC
+  (recrutement, 14/12) :
+
+  ```text
+  replays/            # 23 Go
+  data/kit/browsers/  # Chromium s'installe sur la machine
+  versions/
+  ```
+
+  **Mesurer la taille avant le premier envoi**, avec ce fichier en place.
 - **`--pull`** range ce qui revient dans `~/.mcts-backlog/machines/cloud/`. Il marque les jobs finis avec ce qu'ils
   ont fait, et il recopie dans le projet les fichiers qu'un job nomme dans `returns` (des chemins de son projet, comme
   `"returns": ["data/mesures.json"]`). **Relire ces fichiers avec `git diff` avant tout commit.**
