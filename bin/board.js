@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { backupBoard, backupRoot, restoreBoard } from "../node/board/backup.js";
+import { backlogAlert, boardAlert, gitAlert } from "../node/board/alerts.js";
+import { backupRoot, restoreBoard } from "../node/board/backup.js";
+import { backupRoot as backlogBackupRoot } from "../node/queue/backup.js";
 import { READERS, isFor, projectOf, threadOf, threadsOf, unreadOf } from "../node/board/board.js";
 import { boardHome, createBoard } from "../node/board/store.js";
 import { boardText, hookText, inboxText, threadText } from "../node/board/text.js";
@@ -22,7 +24,8 @@ import { SLOT_MAX_MINUTES, SLOT_MAX_THREADS, machineLoad } from "../node/queue/s
  *   mcts-board --list [--json]        every thread, whom each waits on, the unread by reader
  *   mcts-board --hook                 for Claude Code's hooks: the unread of the session in the folder of the JSON on
  *                                     stdin (`cwd`), nothing outside a project; never fails the prompt; copies the
- *                                     board out of the library hourly, alerts when it or the library look emptied
+ *                                     board and the queue's history hourly, alerts when they or the library look
+ *                                     emptied (node/board/alerts.js)
  *   mcts-board --restore [AAAA-MM-JJ] puts back from a copy what the board lacks (node/board/backup.js)
  *
  * `--board DIR` (or MCTS_BOARD_HOME) for another board than mcts-commun's `board/`, as the tests do.
@@ -116,22 +119,23 @@ async function sessionProject(input, remember) {
 }
 
 const LIB_GIT = fileURLToPath(new URL("../.git", import.meta.url));
-const exists = (file) => access(file).then(() => true, () => false);
+const BACKLOG = `node "${fileURLToPath(new URL("backlog.js", import.meta.url)).replaceAll(path.sep, "/")}"`;
 
 /**
- * The board copied outside the library when its last copy is an hour old (node/board/backup.js), and the alerts when the
- * library or the board look emptied (mcts-codingame, 19/11/2026: the hook then recreated `sessions.json` in silence).
+ * The board and the queue copied outside the library when their last copy is an hour old, and the alerts when the
+ * library, the board or the queue look emptied (node/board/alerts.js). The library and the queue are checked for
+ * mcts-commun's own board only, or the queue when MCTS_BACKLOG_BACKUP says where (the tests): a test's board never
+ * copies the machine's queue.
  */
 async function safetyAlerts() {
   const own = path.resolve(board.home) === path.resolve(boardHome());
-  const alerts = own && !(await exists(LIB_GIT)) ? [`── Alerte : mcts-commun n'a plus de .git (${path.dirname(LIB_GIT)}) : le dépôt a été vidé ? Le recloner depuis GitHub avant d'y écrire. ──`] : [];
-  const root = backupRoot(board.home);
-  const copy = root ? await backupBoard(board.home, root) : null;
-  if (copy?.status === "shrunk") {
-    const { size, last } = copy;
-    alerts.push(`── Alerte : le tableau a ${size.messages} messages et ${size.journal} lignes de journal, sa copie du ${last.day} en a ${last.messages} et ${last.journal} : il a été vidé ? ${COMMAND} --restore remet ce qui manque, sans rien écraser. ──`);
-  }
-  return alerts;
+  const queue = own || process.env.MCTS_BACKLOG_BACKUP ? backlogHome() : null;
+  const alerts = await Promise.all([
+    own ? gitAlert(LIB_GIT) : null,
+    boardAlert(board.home, backupRoot(board.home), COMMAND),
+    queue ? backlogAlert(queue, backlogBackupRoot(queue), BACKLOG) : null,
+  ]);
+  return alerts.filter(Boolean);
 }
 
 /** What the hook does for the session `input` describes: the alerts, its unread shown, journaled as shown. */

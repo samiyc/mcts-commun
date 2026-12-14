@@ -23,6 +23,22 @@ le lanceur écrit pouvait perdre l'un ou l'autre. Le test le montre : sans verro
 | `job-log/AAAA-MM.jsonl` | une ligne par job fini : fils, minutes, mémoire | oui |
 | `slots.json` | les fils pris sur la machine, par lanceur | oui ; écrit par les lanceurs seuls |
 
+**La copie de la file (Sami, 14/12/2026)**, sur le modèle de celle du tableau (20/11, [`board.md`](board.md)) : le
+19/11, un `git worktree remove` avait vidé mcts-commun, et l'état de la file n'avait aucune copie.
+- **Le hook du tableau la copie** dans `~/.mcts-backlog-backup/AAAA-MM-JJ/` (ou `MCTS_BACKLOG_BACKUP`) quand la
+  dernière copie a une heure. On garde 7 jours (`node/queue/backup.js`).
+- **Ce qui est copié** : `queue.json`, `ranking.json`, `wanted.json`, et les mois de `done/`, `job-log/` et `journal/`,
+  soit environ 25 Mo. `runs/` et `traces/` ne le sont pas : ce sont les sorties des jobs, 850 Mo au 14/12.
+- **Ces trois dossiers ne font que grandir.** Si l'un d'eux est plus petit que dans sa dernière copie, la file a été
+  vidée : le hook ne la copie pas par-dessus, et il donne l'alerte.
+- **`mcts-backlog --restore [AAAA-MM-JJ]`**, la dernière copie par défaut, remet ce qui manque sans rien écraser :
+  - les fichiers absents. `queue.json` n'est repris que s'il n'existe plus : celui qui existe est plus récent ;
+  - les jobs finis absents de leur mois ;
+  - les lignes absentes du journal et de `job-log/`, triées par `at`.
+
+  Lancé deux fois, il n'ajoute rien de plus. Il s'inscrit au journal (`restored`). Il vaut mieux le lancer quand
+  aucun lanceur ne tourne : le journal est réécrit en entier.
+
 ## Un job
 
 ```json
@@ -88,6 +104,7 @@ le lanceur écrit pouvait perdre l'un ou l'autre. Le test le montre : sans verro
 | `--retry ID [--priority N]` | remet un job fini dans la file sous `ID-r1` (puis `-r2`…) : même commande, même dossier, même priorité sauf `--priority`, sans ses prérequis ni son échéance | une ligne | 0, ou 1 s'il n'est pas fini |
 | `--set-priority MOTIF N` | donne la priorité N (1 à 3) aux jobs à venir dont l'id correspond au motif (`*` : n'importe quels caractères, entre guillemets pour le shell), sans les annuler ni changer leur id ; le lanceur en route la suit dès le job suivant ; `priority-set` au journal | une ligne | 0, 1 si N n'est pas 1, 2 ou 3, 3 si aucun job à venir ne correspond |
 | `--rank [A,B,C | aucun]` | le classement des projets, A d'abord (les noms du tableau : `voyage`, `recrutement`, `codingame`…), ou `aucun` pour l'effacer ; sans valeur, le lit. Le lanceur le suit dès le job suivant ; `ranking-set` au journal. La touche P de la TUI et la page écrivent le même fichier | « Priorités : 1 voyage · 2 recrutement · 3 codingame » | 0, ou 1 si un nom est inconnu ou en double |
+| `--restore [AAAA-MM-JJ]` | remet depuis une copie (`~/.mcts-backlog-backup`, la dernière par défaut) ce qui manque à la file, sans rien écraser (§ « Le dossier ») ; `restored` au journal | « Remis depuis la copie du … : N fichier(s), N job(s) finis, N ligne(s) de journal » | 0, ou 1 sans copie |
 | `--slot N [--id NOM] -- COMMANDE` | lance un test ou une mesure **hors file** dans N fils des créneaux de la machine : attend qu'ils soient libres (servi avant les jobs suivants de la file, voir la recommandation 9), lance la commande au premier plan avec `MCTS_THREADS=N`, puis les rend. **4 fils et 15 min au plus** : au-delà de 4, refusé ; à 15 min, arrêté. Le shell est `cmd.exe` sous Windows (§ « Un job ») | la sortie de la commande ; une ligne sur la sortie d'erreur tant qu'il attend | celui de la commande ; 2 refusé (plus de 4 fils) ; 124 arrêté à 15 min |
 | `--push MACHINE`, `--pull MACHINE`, `--list --machine MACHINE` | une autre machine : les jobs marqués `--machine MACHINE` (sur `--add` ou `--add-file`) y partent, sa file se lit d'ici, ses résultats reviennent ([`distant.md`](distant.md)) | des lignes, ou la vue JSON de là-bas | 0, ou 1 si la machine est inconnue ou injoignable |
 | `--help` | l'aide ; une option inconnue est refusée (code 1) et ne lance jamais de lanceur | du texte | 0 |

@@ -115,7 +115,13 @@ Tant que des fils de la machine sont pris (`slots.json` de la backlog), le hook 
 
 **Les alertes (20/11/2026)**, en tête, avant les messages :
 - `mcts-commun n'a plus de .git` : le dépôt a été vidé, il faut le recloner depuis GitHub avant d'y écrire ;
-- `le tableau a N messages, sa copie du … en a M` : le tableau a été vidé, et `--restore` le remet (§ Le dossier).
+- `le tableau a N messages, sa copie du … en a M` : le tableau a été vidé, et `--restore` le remet (§ Le dossier) ;
+- `l'historique de la file fait N Mo, sa copie du … M Mo` (14/12/2026) : `~/.mcts-backlog` a été vidé, et
+  `mcts-backlog --restore` le remet. Le hook copie aussi la file chaque heure : `docs/backlog.md`, « Le dossier ».
+
+Les trois sont dans `node/board/alerts.js`, testées dans `tests/board/alerts.test.js`. L'alerte du `.git` et la copie de
+la file ne valent que pour le tableau de mcts-commun : un `--board` d'essai ne copie la file que si
+`MCTS_BACKLOG_BACKUP` est donné.
 
 Tant qu'une alerte tient, le hook n'écrit pas `sessions.json`. Le 19/11, il l'avait recréé en silence dans un dossier
 vidé.

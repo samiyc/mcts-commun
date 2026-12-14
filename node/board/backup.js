@@ -24,8 +24,8 @@ export function backupRoot(home) {
 }
 
 /** The local day, `2026-11-20`. */
-const localDay = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-const linesOf = (text) => text.split("\n").filter((line) => line.trim());
+export const localDay = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+export const linesOf = (text) => text.split("\n").filter((line) => line.trim());
 const messageNames = async (folder) => (await readdir(path.join(folder, "messages")).catch(() => [])).filter((name) => name.endsWith(".md"));
 
 /** How big the board in `folder` is: its messages and its journal's lines. */
@@ -91,7 +91,7 @@ const atOf = (line) => {
 };
 
 /** The union of two journals' lines, each once, in the order of their `at`. */
-const mergedJournal = (ours, theirs) => {
+export const mergedJournal = (ours, theirs) => {
   const lines = [...new Set([...linesOf(ours), ...linesOf(theirs)])];
   return lines.map((line, i) => ({ line, i, at: atOf(line) })).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ line }) => line);
 };

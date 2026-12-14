@@ -40,8 +40,33 @@ tableau du 6/11). Ils sont nés sous Node 24, sur la lib d'aujourd'hui ; la lib 
 | economie | `random` | `climb`, `beam`, `measure`, `trace`, `replay-keys`, `theme.css` ; `mcts` pour une guerre commerciale entre deux États | – | à partir du J4, des jobs d'un fil |
 | reseau (12/11) | rien encore : le socle seul | `climb`, `beam`, `search` (des mondes météo), `events`, `measure`, `random` ; `qp` pour la répartition (J3), fait le 14/11 à sa demande | – | pas encore |
 | circuit (13/11) | rien encore : le socle et la recherche du cadrage | `cmaes`, `climb`, `beam`, `race`, `measure`, `random` ; `qp` pour P4 (14/11) | `mcts` : une course contre la montre n'a qu'un joueur | pas encore |
-| recrutement (`defis-recrutement`, 21/11) | rien encore : le socle seul | `beam`, `climb`, `random`, `measure` pour le défi de Luminal (ordonnancer un programme sur une machine VLIW) | – | pas encore |
-| voyage (`voyage-afrique-sud`, 21/11) | rien encore : le socle seul | `beam`, `climb`, `random` : un itinéraire sous budget et sous durée, un front de Pareto | `mcts` : rien d'incertain à jouer, pour l'instant | pas encore |
+| recrutement (`defis-recrutement`, 21/11) | `random`, `climb`, `measure` (au 14/12 : `doppel-kl`, `kaggle-santa-2026`, `topcoder-mm168`) | `beam` pour le défi de Luminal (ordonnancer un programme sur une machine VLIW) | – | oui : les jobs de `kaggle-garc`, en partie sous WSL |
+| voyage (`voyage-afrique-sud`, 21/11) | `beam` (une couche par nuit, un faisceau local groupé par zone et par pause), `climb` (les nuits), `random` ; un front de Pareto sur 13 prix d'un euro (21/11) | – | `mcts` : rien d'incertain à jouer, pour l'instant | pas encore |
+
+**Une couche par unité de temps** (voyage, 21/11) : un faisceau dont chaque couche est une étape de durée différente
+compare des états qui n'en sont pas au même jour, et garde les voyages qui avancent vite. Voyage l'a réglé en faisant
+d'une couche une nuit ; README, « Le faisceau et l'escalade ».
+
+## Les pages des projets
+
+`npm run page` sert la page de chaque projet sur `127.0.0.1`, à son port. **Un nouveau projet prend le port suivant**
+et l'ajoute ici.
+
+| Port | Projet |
+|---|---|
+| 4800 | commun (la file et le tableau) |
+| 4801 | urgences |
+| 4802 | entrepôt |
+| 4803 | cuisine |
+| 4804 | raquette |
+| 4805 | agenda |
+| 4806 | feux (et ses copies, comme `mcts-feux-j8` : une seule à la fois) |
+| 4807 | economie |
+| 4808 | reseau |
+| 4809 | circuit |
+| 4810 | voyage |
+| 4811 | recrutement ; 4812 : `kaggle-garc/garc/human.py`, sous WSL, où Sami joue |
+| 8766 | codingame : la page de jeu (`tools/page.js`, `--play`), où Sami joue |
 
 **Une question pourra venir d'economie au J6** : noter un plan de `createClimb` sur K futurs communs, comme les mondes
 communs de `search`. On en reparlera si un second projet en veut autant.

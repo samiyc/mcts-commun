@@ -229,6 +229,11 @@ createClimb({ genes, Type = Float64Array })
   `createBeam` réserve alors ses compteurs (`groups`). Sans `group`, rien ne change.
 - **Le résultat** : `first`, la première action du meilleur plan, ou −1 si rien ne vit. Ce qu'un bot garde par nœud
   va dans des octets de son état.
+- **Une couche, une même durée** (voyage, 21/11/2026) : les états d'une couche se comparent entre eux. Si une action
+  dure une nuit et une autre une semaine, la couche mêle des voyages qui n'en sont pas au même jour. Faites d'une
+  couche une unité de temps, et d'une étape longue plusieurs couches.
+- **Sans `deadline`**, le faisceau fait toujours le même travail, `width` parents sur `depth` couches : c'est son
+  budget fixe, pour juger un bot sans l'horloge, comme le `budget` de l'escalade et de `search`.
 
 **L'escalade** :
 - **Le problème** fournit ces fonctions :

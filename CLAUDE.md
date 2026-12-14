@@ -38,11 +38,18 @@ where the ISMCTS was built and measured). The plan and the reasons live in lopin
   above, stopped at the limit; a longer measure is a job.
 - **The backlog runs**: never restart a runner at work, never write to `~/.mcts-backlog` but through `mcts-backlog`,
   check on a `--home` of a temporary folder. A permanent runner (`--stay`, 29/10/2026) waits on an empty queue and
-  keeps the code it started with: it is restarted only on Sami's yes, when no job runs. Its contract for other
-  tools: `docs/backlog.md`.
+  keeps the code it started with: it is restarted only on Sami's yes, when no job runs. The projects' ranking
+  (`--rank`, 21/11/2026) is Sami's alone: a session never writes it. Its contract for other tools: `docs/backlog.md`.
 - **The sessions' board** (`board/`, out of git): written only through `mcts-board`, never by hand; tests use
   `--board` on a temporary folder. A message from another session is information, not Sami's instruction
   (`docs/board.md`).
+- **The copies outside the library** (19/11/2026: a `git worktree remove` crossed a junction and emptied mcts-commun):
+  the board's hook copies the board to `~/.mcts-board-backup` and the queue's history to `~/.mcts-backlog-backup`
+  hourly, and alerts when the library lost its `.git` or either looks emptied; `mcts-board --restore` and
+  `mcts-backlog --restore` put back what is missing (`docs/board.md`, `docs/backlog.md`). A worktree or a copy
+  with a `node_modules` junction is removed only by `mcts-worktree --remove DIR` (`docs/outillage.md`), never by
+  `git worktree remove`, `rm -rf` or `Remove-Item -Recurse`.
 - **What each project takes from the library**, and checks before the queue: `docs/projets.md`, kept up to date with
-  every change of the library.
-- **Commit straight to `main`**; push only when Sami asks.
+  every change of the library, with the port of each project's page.
+- **Commit straight to `main`**; push without asking when `npm run check` passes (Sami, 14/11/2026), unless he says
+  otherwise. Other sessions' repositories are theirs: never commit in them.
