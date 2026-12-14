@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { backlogAlert, boardAlert, gitAlert } from "../node/board/alerts.js";
+import { backlogAlert, boardAlert, gitAlert, stayAlert } from "../node/board/alerts.js";
 import { backupRoot, restoreBoard } from "../node/board/backup.js";
 import { backupRoot as backlogBackupRoot } from "../node/queue/backup.js";
 import { READERS, isFor, projectOf, threadOf, threadsOf, unreadOf } from "../node/board/board.js";
@@ -120,6 +120,8 @@ async function sessionProject(input, remember) {
 
 const LIB_GIT = fileURLToPath(new URL("../.git", import.meta.url));
 const BACKLOG = `node "${fileURLToPath(new URL("backlog.js", import.meta.url)).replaceAll(path.sep, "/")}"`;
+/** How the permanent runner is started again, as the startup shortcut does it (docs/backlog.md, « Un lanceur permanent »). */
+const RESTART = `Start-Process node -ArgumentList '"${fileURLToPath(new URL("backlog.js", import.meta.url))}"','--stay' -WindowStyle Minimized (PowerShell)`;
 
 /**
  * The board and the queue copied outside the library when their last copy is an hour old, and the alerts when the
@@ -134,6 +136,7 @@ async function safetyAlerts() {
     own ? gitAlert(LIB_GIT) : null,
     boardAlert(board.home, backupRoot(board.home), COMMAND),
     queue ? backlogAlert(queue, backlogBackupRoot(queue), BACKLOG) : null,
+    queue ? stayAlert(queue, RESTART) : null,
   ]);
   return alerts.filter(Boolean);
 }

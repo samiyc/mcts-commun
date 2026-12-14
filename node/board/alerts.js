@@ -1,5 +1,6 @@
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
+import { alive } from "../machine.js";
 import { backupBacklog } from "../queue/backup.js";
 import { backupBoard } from "./backup.js";
 
@@ -23,6 +24,22 @@ export const boardAlert = (home, root, command, now = Date.now()) =>
       const { size, last } = copy;
       return `── Alerte : le tableau a ${size.messages} messages et ${size.journal} lignes de journal, sa copie du ${last.day} en a ${last.messages} et ${last.journal} : il a été vidé ? ${command} --restore remet ce qui manque, sans rien écraser. ──`;
     }),
+  );
+
+/**
+ * The alert when the permanent runner of `home` died (recrutement, 2/12/2026: it died stopping a job, and no job left for
+ * half an hour while nothing said so): its `stay.json` is there, its pid no longer a node at work. A runner closed or
+ * stopped gives `stay.json` back (node/queue/stay.js), so only a death leaves it. `restart` says how to start one.
+ */
+export const stayAlert = (home, restart, isAlive = alive) =>
+  quiet(
+    readFile(path.join(home, "stay.json"), "utf8").then(
+      (text) => {
+        const stay = JSON.parse(text);
+        return isAlive(stay.pid) ? null : `── Alerte : le lanceur permanent de la file (pid ${stay.pid}, démarré le ${stay.since}) est mort : plus aucun job ne part. Le relancer : ${restart} ──`;
+      },
+      () => null,
+    ),
   );
 
 const megabytes = (size) => `${((size.done + size["job-log"] + size.journal) / 1e6).toFixed(1)} Mo`;

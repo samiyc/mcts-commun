@@ -56,10 +56,12 @@ describe("the machine's runner (bin/backlog.js) and its slots (node/machine.js),
     const home = await mkdtemp(path.join(os.tmpdir(), "backlog-"));
     const folder = await mkdtemp(path.join(os.tmpdir(), "projet-"));
     const file = path.join(folder, "night.json");
-    await writeFile(file, JSON.stringify({ jobs: [{ id: "a", command: "echo a", estimate: "1 min" }, { id: "b", command: "echo b", after: ["a"] }] }));
+    // `c` names its prerequisite with the tag already, and a job already in the queue: both kept as they are (codingame, 25/11).
+    const c = { id: "c", command: "echo c", after: ["a-n1", "deja-la"] };
+    await writeFile(file, JSON.stringify({ jobs: [{ id: "a", command: "echo a", estimate: "1 min" }, { id: "b", command: "echo b", after: ["a"] }, c] }));
     await backlog(home, "--add-file", file, "--tag", "n1");
     const { jobs } = JSON.parse(await readFile(path.join(home, "queue.json"), "utf8"));
-    assert.deepEqual(jobs.map((job) => [job.id, job.cwd, job.after ?? null]), [["a-n1", folder, null], ["b-n1", folder, ["a-n1"]]]);
+    assert.deepEqual(jobs.map((job) => [job.id, job.cwd, job.after ?? null]), [["a-n1", folder, null], ["b-n1", folder, ["a-n1"]], ["c-n1", folder, ["a-n1", "deja-la"]]]);
     await assert.rejects(backlog(home, "--add-file", file, "--tag", "n1"), (error) => {
       // One line, without node's stack (codingame, 30/10/2026: the refusal was lost in it).
       assert.equal(error.code, 1);
@@ -67,7 +69,7 @@ describe("the machine's runner (bin/backlog.js) and its slots (node/machine.js),
       return true;
     });
     await backlog(home, "--add-file", file, "--tag", "n2");
-    assert.equal(JSON.parse(await readFile(path.join(home, "queue.json"), "utf8")).jobs.length, 4);
+    assert.equal(JSON.parse(await readFile(path.join(home, "queue.json"), "utf8")).jobs.length, 6);
     await rm(home, { recursive: true, force: true });
     await rm(folder, { recursive: true, force: true });
   });

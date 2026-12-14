@@ -37,6 +37,27 @@ export function paired(scoresA, scoresB, z = Z95) {
   };
 }
 
+/**
+ * The sign test, on the scenarios where one rule won and the other lost, ties left out (codingame, 14/12/2026: the judges
+ * of green-circle and seabed-security against the real boss each wrote it, and it decided Green Circle's submission, 13
+ * seeds against 3). `p`, one-sided: the chance that A wins at least `wins` of the `n = wins + losses` discordant
+ * scenarios were both rules equal. With `paired(a, b)`: `signTest(r.wins, r.losses)`. Summed in logarithms, since
+ * `2 ** n` overflows past n = 1 023.
+ * @returns {{ n: number, wins: number, losses: number, p: number }}
+ */
+export function signTest(wins, losses) {
+  if (![wins, losses].every((count) => Number.isInteger(count) && count >= 0)) throw new Error(`signTest : des comptes entiers, pas ${wins} et ${losses}`);
+  const n = wins + losses;
+  const half = n * Math.LN2;
+  let logChoose = 0;
+  let p = 0;
+  for (let k = 0; k <= n; k += 1) {
+    if (k >= wins) p += Math.exp(logChoose - half);
+    logChoose += Math.log(n - k) - Math.log(k + 1);
+  }
+  return { n, wins, losses, p: Math.min(1, p) };
+}
+
 /** The expected score of a player `elo` points stronger, as chess engines count it: 0.5 at 0, about 0.514 at 10. */
 export function eloScore(elo) {
   return 1 / (1 + 10 ** (-elo / 400));

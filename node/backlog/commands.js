@@ -63,14 +63,18 @@ function firstTwice(jobs, taken) {
 }
 
 /**
- * The jobs of a project's night file, each id (and its `after`) tagged, unless `tag` is null (lopin's queue, whose ids
- * are already its own); each run in its `cwd`, read from the file's folder (the folder itself by default).
+ * The jobs of a project's night file, each id tagged, unless `tag` is null (lopin's queue, whose ids are already its
+ * own); each run in its `cwd`, read from the file's folder (the folder itself by default). An `after` is tagged only when
+ * it names a job of the same file: one written with the tag already, or naming a job already in the queue, is kept as it
+ * is (codingame, 25/11/2026: `after: ["x-2026-11-24"]` became `x-2026-11-24-2026-11-24`, a job that never came).
  */
 export async function jobsOfFile(file, tag, extra = {}) {
   const { jobs } = JSON.parse(await readFile(file, "utf8"));
   const tagged = (id) => (tag === null ? id : `${id}-${tag}`);
+  const ids = new Set(jobs.map((job) => job.id));
+  const before = (id) => (ids.has(id) ? tagged(id) : id);
   const cwdOf = (job) => path.resolve(path.dirname(file), job.cwd ?? ".");
-  return jobs.map((job) => ({ status: job.notBefore ? "scheduled" : "todo", estimate: "1 h", ...job, ...extra, id: tagged(job.id), cwd: cwdOf(job), ...(job.after ? { after: job.after.map(tagged) } : {}) }));
+  return jobs.map((job) => ({ status: job.notBefore ? "scheduled" : "todo", estimate: "1 h", ...job, ...extra, id: tagged(job.id), cwd: cwdOf(job), ...(job.after ? { after: job.after.map(before) } : {}) }));
 }
 
 /** Where a job stands, read from the queue or the archive: null for an id never seen. */

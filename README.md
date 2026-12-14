@@ -35,7 +35,7 @@ nouveaux projets) : [`docs/feuille-de-route.md`](docs/feuille-de-route.md).
 | `machine` (`node/`, Node seulement) | les fils que la machine prête, la garde thermique, la garde mémoire, les créneaux partagés entre lanceurs | fait |
 | `mcts` | la recherche : le tirage d'un scénario, la liste courte, la descente, la simulation, le coup le plus visité | premier jet |
 | `grid` | les plans en texte, A* dans l'espace et le temps (qui renonce tôt à une cible hors d'atteinte), la table de réservations (`src/grid/reservations.js`, réexportée) | fait |
-| `measure` | les intervalles de Wilson, la comparaison par paires sur les mêmes scénarios | fait |
+| `measure` | les intervalles de Wilson, la comparaison par paires sur les mêmes scénarios, le SPRT, le test du signe (`signTest`, 14/12/2026) | fait |
 | `race` | la course aux configurations : N variantes sur les mêmes graines, la battue écartée dès qu'elle l'est (13/11) ; son pilote `mcts-race` envoie les lots à la file ([`docs/course.md`](docs/course.md)) | fait |
 | `beam` | le faisceau des tours courts, sans allocation (celui d'Hypersonic, 29/10) | fait |
 | `climb` | l'escalade d'un plan de nombres, sans allocation (celle de Mad Pod Racing, 29/10) | fait |

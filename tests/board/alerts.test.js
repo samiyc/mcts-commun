@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { backlogAlert, boardAlert, gitAlert } from "../../node/board/alerts.js";
+import { backlogAlert, boardAlert, gitAlert, stayAlert } from "../../node/board/alerts.js";
 import { BOARD } from "../fixtures/board-cli.js";
 
 /**
@@ -39,6 +39,16 @@ describe("the hook's alerts (node/board/alerts.js)", () => {
       assert.match(await gitAlert(git), /Alerte : mcts-commun n'a plus de \.git .*recloner/);
       await mkdir(git);
       assert.equal(await gitAlert(git), null);
+    }));
+
+  it("alerts when the permanent runner died, not when it lives or was closed", () =>
+    scratch(async (home) => {
+      assert.equal(await stayAlert(home, "relancer", () => false), null, "pas de stay.json : fermé normalement");
+      await writeFile(path.join(home, "stay.json"), JSON.stringify({ pid: 8912, since: "2026-12-02T08:00:00.000Z" }));
+      assert.equal(await stayAlert(home, "relancer", () => true), null);
+      assert.match(await stayAlert(home, "Start-Process node …", () => false), /Alerte : le lanceur permanent de la file \(pid 8912, .*\) est mort .*Start-Process node …/);
+      await writeFile(path.join(home, "stay.json"), "{");
+      assert.equal(await stayAlert(home, "relancer", () => false), null, "illisible : rien");
     }));
 
   it("says nothing without a copy folder, and nothing when a check fails", async () => {

@@ -97,7 +97,7 @@ le lanceur écrit pouvait perdre l'un ou l'autre. Le test le montre : sans verro
 | (aucune) | lance la file jusqu'au bout : le lanceur s'arrête quand plus rien n'est prêt | ses lignes | 0 |
 | `--stay` | lance la file et reste : la file vide, il la relit toutes les 5 s et prend les jobs qui arrivent, `scheduled` compris à leur heure. Un seul à la fois : un second `--stay` s'en va (§ « Un lanceur permanent ») | ses lignes ; « Un lanceur permanent tourne déjà » | 0 |
 | `--add ID --cwd DOSSIER [options] -- COMMANDE` | ajoute un job. Options : `--estimate`, `--measured`, `--threads`, `--min-threads`, `--priority`, `--after A,B`, `--due`, `--not-before`, `--limit`, `--skip-if` | une ligne | 0, ou 1 si refusé (id pris, champ manquant, dossier introuvable, heure illisible) |
-| `--add-file PROJET/night.json [--tag T | --no-tag] [--measured]` | ajoute les jobs d'un fichier, chaque id suffixé de `-T` (la date du jour par défaut ; `--no-tag` garde les ids), chacun lancé dans son `cwd` (relatif au fichier, son dossier par défaut) | une ligne par job | 0 ou 1 |
+| `--add-file PROJET/night.json [--tag T | --no-tag] [--measured]` | ajoute les jobs d'un fichier, chaque id suffixé de `-T` (la date du jour par défaut ; `--no-tag` garde les ids), et chaque `after` qui nomme un job du fichier (un `after` déjà suffixé, ou d'un job déjà dans la file, reste tel quel : 14/12/2026), chacun lancé dans son `cwd` (relatif au fichier, son dossier par défaut) | une ligne par job | 0 ou 1 |
 | `--status ID [--json]` | où en est un job : à venir (`plannedStart`, ou `waiting` et `blocked`), en cours, fini (`status`, `reason`, `minutes`) ; `output` et `trace` en chemins absolus ; tiré de sa trace, `incidents` (`errors`, `crashed`, `slow`, `overbooked`) et `reported` (le dernier `progress` : `done`, `of`, `unit`, `endAt`) | une ligne, ou un objet JSON (`null` si l'id est inconnu) | 0, ou 3 si l'id est inconnu |
 | `--wait ID [--timeout MIN] [--json]` | attend la fin du job, en relisant la file toutes les 2 s | comme `--status` | 0 fini, 1 échec ou trop long, 2 annulé ou sauté, 3 inconnu, 4 pas fini au bout de `--timeout` |
 | `--cancel ID` | un job à venir finit `cancelled` tout de suite, et ceux qui en dépendent sont bloqués ; un job en cours est marqué, et son lanceur l'arrête | une ligne | 0, ou 3 si l'id est inconnu |
@@ -139,6 +139,11 @@ que personne ait à le relancer.
 - **Le classement des projets** (`ranking.json`) est relu à chaque passe : le changer ne demande pas de relancer le
   lanceur. Mais un lanceur démarré avant le code du classement (le 21/11/2026) ne le connaît pas. Les vues le disent
   alors (« le lanceur permanent, plus ancien, ne l'applique pas encore »), jusqu'à ce qu'il soit relancé.
+- **Les gardes** : sous `MCTS_RAM_FLOOR` Go libres (5) deux relevés de suite, le dernier job parti s'arrête et finit en
+  échec. Depuis le 14/12/2026, le lanceur le dit aussi au projet du job sur le tableau, avec la commande `--retry`
+  (codingame, 25/11 : des sessions ne l'apprenaient que par `--status`). Arrêter un job ne peut plus emporter le
+  lanceur (recrutement, 2/12 : un `taskkill` qui ne démarrait pas, faute de mémoire, l'avait tué), et le hook du
+  tableau signale un lanceur permanent mort ([`board.md`](board.md), « Les alertes »).
 - **Son code** : un lanceur garde le code de `node/` chargé à son démarrage. Après un changement de la file dans
   commun, il faut le relancer pour qu'il le prenne, quand aucun job ne tourne, et seulement avec l'accord de Sami.
 - **Le premier** a démarré le 30/10/2026 à 00:30, à la main (la commande du raccourci), sur le code de `c5a6295` :

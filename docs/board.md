@@ -117,10 +117,13 @@ Tant que des fils de la machine sont pris (`slots.json` de la backlog), le hook 
 - `mcts-commun n'a plus de .git` : le dépôt a été vidé, il faut le recloner depuis GitHub avant d'y écrire ;
 - `le tableau a N messages, sa copie du … en a M` : le tableau a été vidé, et `--restore` le remet (§ Le dossier) ;
 - `l'historique de la file fait N Mo, sa copie du … M Mo` (14/12/2026) : `~/.mcts-backlog` a été vidé, et
-  `mcts-backlog --restore` le remet. Le hook copie aussi la file chaque heure : `docs/backlog.md`, « Le dossier ».
+  `mcts-backlog --restore` le remet. Le hook copie aussi la file chaque heure : `docs/backlog.md`, « Le dossier » ;
+- `le lanceur permanent de la file (pid N) est mort` (14/12/2026) : `stay.json` nomme un pid qui n'est plus un node
+  vivant. Aucun job ne part plus ; l'alerte donne la commande de relance. Un lanceur fermé normalement rend `stay.json`,
+  et ne la déclenche pas (recrutement, 2/12 : le lanceur mort en arrêtant un job, une demi-heure sans que rien le dise).
 
-Les trois sont dans `node/board/alerts.js`, testées dans `tests/board/alerts.test.js`. L'alerte du `.git` et la copie de
-la file ne valent que pour le tableau de mcts-commun : un `--board` d'essai ne copie la file que si
+Les quatre sont dans `node/board/alerts.js`, testées dans `tests/board/alerts.test.js`. L'alerte du `.git`, la copie de la
+file et le lanceur mort ne valent que pour le tableau de mcts-commun : un `--board` d'essai ne copie la file que si
 `MCTS_BACKLOG_BACKUP` est donné.
 
 Tant qu'une alerte tient, le hook n'écrit pas `sessions.json`. Le 19/11, il l'avait recréé en silence dans un dossier

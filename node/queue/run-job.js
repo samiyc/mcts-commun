@@ -11,11 +11,30 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const LIMIT = 120;
 const PRELOAD = pathToFileURL(fileURLToPath(new URL("../trace-preload.js", import.meta.url))).href;
 
-/** Stops `child` and every process it started. */
-/** Stops `child` and every process under it (a job's or a short test's). */
-export function kill(child) {
-  if (process.platform === "win32") spawn(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe"), ["/pid", String(child.pid), "/T", "/F"]);
-  else child.kill("SIGTERM");
+const TASKKILL = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+
+/** `child` alone stopped, never throwing: what is left when taskkill cannot start. */
+function killAlone(child) {
+  try {
+    child.kill();
+  } catch {
+    // Already gone.
+  }
+}
+
+/**
+ * Stops `child` and every process under it (a job's or a short test's). Never throws (recrutement, 2/12/2026: short of
+ * memory, `spawn` of taskkill threw UNKNOWN in the abort listener and the permanent runner died): a taskkill that
+ * cannot start, or fails, falls back to `child.kill()`, which stops the shell at least. `start` is for the tests.
+ */
+export function kill(child, { platform = process.platform, start = spawn } = {}) {
+  if (platform !== "win32") return killAlone(child);
+  try {
+    const taskkill = start(TASKKILL, ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
+    taskkill.on("error", () => killAlone(child));
+  } catch {
+    killAlone(child);
+  }
 }
 
 /**
@@ -29,10 +48,15 @@ export function runJob(job, { out, trace }, { signal, threads, home }) {
   const child = spawn(job.command, { cwd: job.cwd, shell: true, env });
   const done = new Promise((resolve) => {
     let ended = null;
+    // Called from a timer and an abort listener: nothing it does may throw into the runner.
     const stop = (why, note) => {
       if (ended) return;
       ended = why;
-      output.write(`\n[mcts-backlog] ${note}\n`);
+      try {
+        output.write(`\n[mcts-backlog] ${note}\n`);
+      } catch {
+        // The output already closed: the note is lost, the stop is not.
+      }
       kill(child);
     };
     const minutes = job.limit ?? LIMIT;

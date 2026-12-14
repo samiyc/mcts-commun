@@ -6,6 +6,7 @@ import { readRanking, withRank } from "./ranking.js";
 import { nextJob, threadsFor } from "../../src/schedule.js";
 import { alive, heatSettings, memoryFloorGb, readCpuTemperature, readSlots, takeSlot, waitUntilCool, watchHeat, watchMemory } from "../machine.js";
 import { fillGap } from "./fill.js";
+import { tellMemoryStop } from "./notify.js";
 import { preemptFor } from "./preempt.js";
 import { stamp } from "./queue.js";
 import { runJob, skipCheck } from "./run-job.js";
@@ -199,6 +200,7 @@ async function start(runner, run) {
     stops.memory = `arrêté par la garde mémoire : ${gb} Go libres, sous ${ramFloor} Go`;
     journal("memory-stop", { id: job.id, freeGb: gb, floorGb: ramFloor });
     guard.abort(stops.memory);
+    tellMemoryStop(home, job, { freeGb: gb, floorGb: ramFloor }).catch(() => {});
   };
   Object.assign(run, { files, stops, memory: watchMemory({ floorGb: ramFloor, onLow }), started: Date.now() });
   console.log(`▶ ${job.id} (${job.estimate ?? "?"}, ${threads} fil${threads > 1 ? "s" : ""}) : ${job.cwd} : ${job.command}`);
